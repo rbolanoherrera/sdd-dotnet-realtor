@@ -1,50 +1,93 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+<!--
+Informe de impacto de sincronización
+Cambio de versión: plantilla sin versión → 1.0.0
+Principios modificados: marcadores de plantilla → cinco principios fundacionales
+Secciones añadidas: Restricciones arquitectónicas y tecnológicas; Flujo de desarrollo y calidad
+Secciones eliminadas: ninguna
+Pendientes: confirmar la fecha original de ratificación.
+-->
 
-## Core Principles
+# Constitución de RealtorSpecKit
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+## Principios fundamentales
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+### I. Desarrollo guiado por especificaciones
+Toda funcionalidad DEBE estar descrita en una especificación aprobada antes de implementarse.
+Las especificaciones vigentes en `specs/` son la fuente de verdad; el plan y las tareas deben
+mantener trazabilidad con ellas. No se implementan cambios sin una tarea explícita y cada tarea
+se marca completa únicamente después de verificarla.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+### II. Backend por slices verticales
+El backend DEBE usar ASP.NET Core Minimal APIs y arquitectura por slices verticales. Cada slice
+agrupa el endpoint y los elementos propios de su caso de uso, con dependencias explícitas y
+responsabilidad acotada. Los controllers no están permitidos. La comunicación entre módulos
+requiere contratos públicos explícitos; no se deben crear abstracciones compartidas sin una
+necesidad aprobada por la especificación.
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+### III. Frontend con Blazor
+La interfaz DEBE implementarse como Blazor Web App con Razor Components. Los componentes
+presentan y coordinan la UI; las reglas de negocio y la persistencia permanecen fuera de ellos.
+El frontend consume el backend mediante contratos tipados y Refit, no mediante solicitudes
+HTTP directas desde componentes.
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+### IV. Persistencia explícita y versionada
+La persistencia DEBE usar EF Core con PostgreSQL mediante Npgsql. Cada entidad persistente tendrá
+su configuración `IEntityTypeConfiguration<T>` separada. Los cambios de esquema se entregan
+mediante migraciones versionadas, trazadas a tareas y revisadas antes de completarlas. Los seeds
+deben ser idempotentes y seguir el mecanismo centralizado aprobado por el proyecto.
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+### V. Calidad, seguridad y simplicidad
+Todo cambio DEBE incluir verificaciones proporcionales al comportamiento que modifica y pasar las
+pruebas, compilaciones y validaciones pertinentes antes de completarse. Los errores deben
+mostrarse explícitamente; no se permiten fallos silenciosos ni respuestas de éxito simuladas.
+Se elige la solución más simple que cumpla la especificación, sin dependencias ni complejidad
+innecesarias.
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+## Restricciones arquitectónicas y tecnológicas
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+- La solución usa .NET 11, ASP.NET Core Minimal APIs, Blazor Web App, EF Core, PostgreSQL con
+  Npgsql y Refit para la comunicación tipada entre frontend y backend.
+- La arquitectura del backend se organiza por slices verticales; no se introducen controllers ni
+  una arquitectura paralela.
+- Las configuraciones de EF Core se mantienen fuera de `OnModelCreating`, se descubren por
+  ensamblado y los cambios de modelo se acompañan de migraciones cuando corresponda.
+- La inicialización de bases relacionales aplica migraciones pendientes mediante el flujo
+  centralizado de la aplicación. La creación del esquema no se sustituye por `EnsureCreated`
+  en proveedores relacionales.
+- El CSS propio se centraliza en `wwwroot/app.css`. No se agregan frameworks CSS ni estilos
+  inline; el diseño debe reutilizar tokens y clases compartidas.
+- Las decisiones arquitectónicas que cambien estos límites requieren una especificación y una
+  enmienda aprobada de esta constitución.
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+## Flujo de desarrollo y calidad
 
-## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
+- Cada iniciativa sigue, en orden, `speckit.specify`, `speckit.plan`, `speckit.tasks` y
+  `speckit.implement`. Se agregan aclaración o análisis cuando el alcance o el impacto lo
+  requieran.
+- Cada iniciativa contiene exactamente `spec.md`, `plan.md` y `tasks.md` dentro de su directorio
+  canónico en `specs/`. No se crean specs dentro de `.specify/`.
+- Antes de implementar se revisan la especificación, el plan y las tareas; se trabaja solo en
+  tareas pendientes y dentro del alcance aprobado.
+- Los cambios de código, configuración, persistencia y UI deben estar trazados a tareas. No se
+  alteran scripts upstream de Spec Kit ni se crean archivos no autorizados por la tarea.
+- La verificación cubre el comportamiento afectado: pruebas enfocadas, compilación y validación
+  del contrato o del flujo pertinente. Los cambios de persistencia incluyen revisión de la
+  migración; los cambios de UI respetan accesibilidad y estados de pantalla aplicables.
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+## Gobernanza
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+Esta constitución prevalece sobre convenciones locales incompatibles. Toda propuesta de enmienda
+debe describir el motivo, el alcance y el impacto sobre especificaciones, planes, tareas y código.
+La enmienda requiere aprobación humana antes de cambiar reglas vigentes. El trabajo posterior
+debe actualizar los artefactos afectados antes de implementar cambios que dependan de la nueva
+regla.
+
+La versión usa SemVer: MAJOR para cambios incompatibles o eliminación de principios, MINOR para
+nuevos principios o requisitos materiales y PATCH para aclaraciones sin cambio de obligación.
+La versión y la fecha de enmienda se actualizan con cada cambio aprobado.
+
+Las revisiones de cambios y las verificaciones automatizadas deben confirmar la trazabilidad con
+la especificación y el cumplimiento de esta constitución. Toda excepción debe aprobarse y quedar
+documentada en la especificación y las tareas aplicables.
+
+**Versión**: 1.0.0 | **Ratificada**: TODO(RATIFICATION_DATE): confirmar fecha de aprobación inicial | **Última enmienda**: 2026-12-29
